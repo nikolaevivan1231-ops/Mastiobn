@@ -118,8 +118,7 @@
   }
   .num { font-family: ui-monospace, monospace; font-weight: 700; font-size: 17px; min-width: 54px; }
 
-  /* Масти как в оригинале */
-  .suit { font-size: 22px; }
+  .suit { font-size: 22px; line-height: 1; }
   .suit-red { color: #ff3b3b; }
   .suit-black { color: #9aa4b2; }
 
@@ -315,7 +314,7 @@
 </nav>
 
 <script>
-const KEY = 'baccara-tracker-v17';
+const KEY = 'baccara-tracker-v19';
 let state = load();
 let currentTab = 'today';
 let activeId = null;
@@ -330,23 +329,30 @@ function todayKey() {
 function fmtDate(k) { const [y,m,d] = k.split('-'); return `${d}.${m}.${y}`; }
 function dateCmpDesc(a, b) { return b.localeCompare(a); }
 
-function suitClass(s) {
-  if (!s) return 'suit-black';
-  if (s.includes('♥') || s.includes('♦')) return 'suit-red';
+/* Эмодзи масти ровно как в статистике */
+function suitEmoji(letter) {
+  if (letter === '♥') return '♥️';
+  if (letter === '♦') return '♦️';
+  if (letter === '♠') return '♠️';
+  if (letter === '♣') return '♣️';
+  return letter || '';
+}
+
+function suitClass(emoji) {
+  if (!emoji) return 'suit-black';
+  if (emoji.includes('♥') || emoji.includes('♦')) return 'suit-red';
   return 'suit-black';
 }
 
-/* ---------- ПАРСЕР КАРТ ---------- */
 function parseCards(group) {
   const norm = group.replace(/[\uFE0F\uFE0E]/g, '');
   const re = /(10|[2-9JQKA])([♠♥♦♣])/g;
   const cards = [];
   let m;
-  while ((m = re.exec(norm)) !== null) cards.push({ rank: m[1], suit: m[2] });
+  while ((m = re.exec(norm)) !== null) cards.push({ rank: m[1], suit: suitEmoji(m[2]) });
   return cards;
 }
 
-/* ---------- ПАРСЕР ИГР ---------- */
 function parseStats(text) {
   const games = [];
   const lines = text.split(/\r?\n/);
@@ -356,7 +362,6 @@ function parseStats(text) {
     const line = raw.trim();
     if (!line) continue;
 
-    // Строка #T — тотал текущей игры. Если там есть #X — ничья ТЕКУЩЕЙ игры
     if (line.startsWith('#T')) {
       if (line.includes('#X') && cur) cur.isTie = true;
       continue;
@@ -393,7 +398,6 @@ function parseStats(text) {
   return games;
 }
 
-/* ---------- АЛГОРИТМ ---------- */
 function analyze(games) {
   const byN = new Map(games.map(g => [g.n, g]));
 
@@ -450,7 +454,6 @@ function analyze(games) {
   return { rows: kept, rejected, removedNeighbors };
 }
 
-/* ---------- UI ---------- */
 function switchTab(tab) {
   currentTab = tab;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
